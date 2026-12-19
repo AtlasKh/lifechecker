@@ -101,6 +101,32 @@ h3{margin:0;font-size:15px;font-weight:700;letter-spacing:.01em}
 .ybanner-text b{font-size:14px;font-weight:800}
 .ybanner-text span{font-size:12px;color:var(--muted);font-weight:600}
 .ybanner-go{color:var(--amber);font-size:18px;font-weight:800}
+.bsec{position:relative;overflow:hidden;width:100%;text-align:left;padding:18px 16px 16px;margin-bottom:14px;border-radius:var(--r);
+  background:radial-gradient(120% 90% at 100% 0%,rgba(255,150,20,.18),transparent 60%),linear-gradient(180deg,var(--card-hi),var(--card));
+  border:1px solid rgba(255,190,90,.22);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,220,160,.08)}
+.bsec::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;border:1px dashed rgba(255,190,90,.18);animation:spin 60s linear infinite}
+.bsec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.bsec-title{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:800;color:var(--amber)}
+.bsec-edit{font-size:12px;font-weight:700;color:var(--faint)}
+.bsec-grid{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:8px}
+.bsec-cell{background:rgba(20,10,3,.45);border:1px solid rgba(255,190,90,.14);border-radius:14px;padding:10px 4px 8px;text-align:center}
+.bsec-num{font-family:var(--font-d);font-weight:800;font-size:26px;line-height:1;font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#fff1c9,#ffc23a 55%,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(255,160,20,.45))}
+.bsec-lbl{font-size:10.5px;font-weight:700;color:var(--muted);margin-top:6px}
+.bsec-target{margin-top:12px;font-size:13px;font-weight:700;color:var(--text)}
+.bsec-bar{margin-top:12px;height:6px;border-radius:99px;background:rgba(255,200,130,.08);overflow:hidden}
+.bsec-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff6a00,#ffb020 70%,#ffe08a);box-shadow:0 0 12px rgba(255,160,30,.8)}
+.bsec-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:11.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.bsec-empty{display:flex;align-items:center;gap:14px}
+.bsec-empty .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:rgba(255,176,32,.1);border:1px solid var(--line);flex:none}
+.bsec-empty b{display:block;font-size:15px;font-weight:800}
+.bsec-empty span{font-size:12.5px;color:var(--muted);font-weight:600}
+.field{display:block;margin-top:12px}
+.field span{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;font:600 16px var(--font);color:var(--text);background:rgba(255,200,130,.06);border:1px solid var(--line);border-radius:14px;padding:13px 14px;color-scheme:dark}
+.field input:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,176,32,.18)}
+.sheet-note{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:12px;line-height:1.45}
+.btn-ghost{display:block;width:100%;margin-top:10px;padding:12px;font-weight:700;font-size:14px;color:var(--faint)}
 .lock-note{margin-top:16px;padding:14px;border-radius:16px;text-align:center;font-size:13px;font-weight:700;color:var(--muted);background:rgba(255,200,130,.05);border:1px solid var(--line)}
 .link-btn{margin-top:12px;font-size:13px;font-weight:700;color:var(--amber)}
 
@@ -509,6 +535,83 @@ function periodNav(scale, anchor, act) {
 }
 const legend = () => `<div class="legend"><span>гірше</span><div class="grad"></div><span>краще</span></div>`;
 
+/* ================= МІЛЬЯРДНА СЕКУНДА ================= */
+// Дата народження зберігається лише в Telegram користувача (CloudStorage) і локально — не в коді.
+const BILLION = 1e9 * 1000;
+const BKEY = 'lifecal.birth';
+let birth = null;
+try { birth = Number(localStorage.getItem(BKEY)) || null; } catch (e) {}
+const hasCloud = () => !!(TG && TG.CloudStorage && TG.isVersionAtLeast && TG.isVersionAtLeast('6.9'));
+function saveBirth(ms) {
+  birth = ms;
+  try { ms ? localStorage.setItem(BKEY, String(ms)) : localStorage.removeItem(BKEY); } catch (e) {}
+  if (hasCloud()) try { ms ? TG.CloudStorage.setItem('birth', String(ms)) : TG.CloudStorage.removeItem('birth'); } catch (e) {}
+}
+function loadBirthCloud() {
+  if (!hasCloud()) return;
+  try {
+    TG.CloudStorage.getItem('birth', (err, v) => {
+      const n = Number(v);
+      if (!err && n && n !== birth) { birth = n; try { localStorage.setItem(BKEY, String(n)); } catch (e) {} if (state.tab === 'home') render(); }
+    });
+  } catch (e) {}
+}
+const fmtInt = n => Math.floor(n).toLocaleString('uk-UA').replace(/\u00a0|\u202f/g, ' ');
+const hms = d => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+function bsecParts() {
+  const target = birth + BILLION, now = Date.now(), left = target - now;
+  const s = Math.max(0, Math.floor(left / 1000));
+  return { target, left, d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), sec: s % 60,
+    lived: (now - birth) / 1000, prog: Math.min(100, (now - birth) / BILLION * 100) };
+}
+function bsecCard() {
+  if (!birth) return `<button class="bsec" data-act="bsecEdit"><div class="bsec-empty"><div class="ico">⏳</div>
+    <div><b>Мільярдна секунда</b><span>Вкажи дату й час народження — і побачиш, скільки до неї лишилось</span></div>
+    <div class="cta-arrow" style="width:34px;height:34px;font-size:16px;margin-left:auto">→</div></div></button>`;
+  const p = bsecParts(), t = new Date(p.target);
+  const when = `${t.getDate()} ${MONTHS_GEN[t.getMonth()]} ${t.getFullYear()} · ${hms(t)}`;
+  if (p.left <= 0) {
+    const since = Math.floor(-p.left / 864e5);
+    return `<button class="bsec" data-act="bsecEdit"><div class="bsec-head"><span class="bsec-title">Мільярдна секунда</span><span class="bsec-edit">змінити</span></div>
+      <div style="font-family:var(--font-d);font-weight:800;font-size:22px">🎉 Мільярд секунд позаду!</div>
+      <div class="bsec-target">${when}${since ? ` · ${since} дн. тому` : ' · сьогодні!'}</div>
+      <div class="bsec-meta"><span>Прожито</span><span id="bsLived">${fmtInt(p.lived)} с</span></div></button>`;
+  }
+  const cell = (id, v, l) => `<div class="bsec-cell"><div class="bsec-num" id="${id}">${v}</div><div class="bsec-lbl">${l}</div></div>`;
+  return `<button class="bsec" data-act="bsecEdit">
+    <div class="bsec-head"><span class="bsec-title">⏳ До мільярдної секунди</span><span class="bsec-edit">змінити</span></div>
+    <div class="bsec-grid">${cell('bsD', p.d, 'днів')}${cell('bsH', pad(p.h), 'год')}${cell('bsM', pad(p.m), 'хв')}${cell('bsS', pad(p.sec), 'сек')}</div>
+    <div class="bsec-target">🎯 ${when}</div>
+    <div class="bsec-bar"><i id="bsBar" style="width:${p.prog.toFixed(3)}%"></i></div>
+    <div class="bsec-meta"><span id="bsLived">${fmtInt(p.lived)} с прожито</span><span id="bsPct">${p.prog.toFixed(2)}%</span></div></button>`;
+}
+function tickBsec() {
+  if (!birth || !document.getElementById('bsS')) return;
+  const p = bsecParts();
+  if (p.left <= 0) { render(); return; }
+  const set = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = v; };
+  set('bsD', p.d); set('bsH', pad(p.h)); set('bsM', pad(p.m)); set('bsS', pad(p.sec));
+  set('bsLived', fmtInt(p.lived) + ' с прожито'); set('bsPct', p.prog.toFixed(2) + '%');
+  const bar = document.getElementById('bsBar'); if (bar) bar.style.width = p.prog.toFixed(3) + '%';
+}
+setInterval(tickBsec, 1000);
+
+function openBirthSheet() {
+  const b = birth ? new Date(birth) : null;
+  const dv = b ? `${b.getFullYear()}-${pad(b.getMonth() + 1)}-${pad(b.getDate())}` : '';
+  const tv = b ? `${pad(b.getHours())}:${pad(b.getMinutes())}` : '';
+  sheetEl.innerHTML = `<div class="sheet-bg" data-act="sheetClose"></div><div class="sheet-panel"><div class="grab"></div>
+    <div class="sheet-date">⏳ Мільярдна секунда</div>
+    <div class="sheet-note" style="margin-top:6px">1 000 000 000 секунд — це приблизно 31 рік і 8 місяців. Вкажи, коли ти народився, і застосунок порахує точний момент.</div>
+    <label class="field"><span>Дата народження</span><input type="date" id="bDate" value="${dv}" max="${keyOf(today())}"></label>
+    <label class="field"><span>Час народження (якщо не знаєш — залиш 12:00)</span><input type="time" id="bTime" value="${tv || '12:00'}"></label>
+    <button class="btn-primary" data-act="bsecSave">Зберегти</button>
+    ${birth ? '<button class="btn-ghost" data-act="bsecReset">Прибрати відлік</button>' : ''}
+    <div class="sheet-note">🔒 Дата зберігається лише у твоєму Telegram і на цьому пристрої.</div></div>`;
+  sheetEl.classList.add('open');
+  syncBackButton();
+}
+
 /* ================= ЭКРАНЫ ================= */
 const state = { tab: 'home', cal: { scale: 'month', anchor: today() }, st: { scale: 'week', anchor: today() } };
 
@@ -559,6 +662,7 @@ function viewHome() {
     <div class="weekstrip">${[0,1,2,3,4,5,6].map(i => { const d = addDays(ws, i);
       return `<div class="wday ${sameDay(d, t) ? 'is-today' : ''}">${dayCell(d)}<span>${WD[i]}</span></div>`; }).join('')}</div>
   </section>
+  ${bsecCard()}
   <section class="tiles">
     <div class="tile"><div class="tile-num">${currentStreak()}</div><div class="tile-lbl">🔥 днів<br>поспіль</div></div>
     <div class="tile"><div class="tile-num" style="${st.avg != null ? `color:${rgb(st.avg)};text-shadow:0 0 14px ${rgb(st.avg)}` : ''}">${st.avg != null ? pct(st.avg) + '%' : '—'}</div><div class="tile-lbl">середнє<br>за тиждень</div></div>
@@ -777,6 +881,16 @@ const actions = {
   ans(a, el) { answer(+a, el); },
   quizBack() { quizBack(); },
   quizClose() { closeQuiz(); },
+  bsecEdit() { haptic.tap(); openBirthSheet(); },
+  bsecSave() {
+    const dv = document.getElementById('bDate').value, tv = document.getElementById('bTime').value || '12:00';
+    if (!dv) { document.getElementById('bDate').focus(); return; }
+    const [y, m, d] = dv.split('-').map(Number), [hh, mm] = tv.split(':').map(Number);
+    const ms = new Date(y, m - 1, d, hh, mm, 0).getTime();
+    if (!ms || ms > Date.now()) return;
+    saveBirth(ms); haptic.ok(); closeSheet(); render();
+  },
+  bsecReset() { saveBirth(null); closeSheet(); render(); },
 };
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
@@ -791,6 +905,7 @@ render();
 if (startParam === 'quiz' && !entry(today())) openQuiz(keyOf(today()));
 if (startParam === 'yesterday' && !entry(addDays(today(), -1))) openQuiz(keyOf(addDays(today(), -1)));
 sync();
+loadBirthCloud();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); sync(); } });
 })();
 </script>
