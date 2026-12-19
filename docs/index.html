@@ -494,6 +494,18 @@ function computeStats(scale, anchor) {
   for (const d of past) { if (entry(d)) { cur++; max = Math.max(max, cur); } else cur = 0; }
   return { start, end, days, elapsed: past.length, filled: ents.length, avg, perQ, best, maxStreak: max };
 }
+// Рекорд: найдовша серія відмічених днів поспіль за весь час
+function bestStreakAll() {
+  const keys = Object.keys(store.entries).sort();
+  let best = 0, cur = 0, prev = null;
+  for (const k of keys) {
+    const d = parseKey(k);
+    cur = prev && keyOf(addDays(prev, 1)) === k ? cur + 1 : 1;
+    if (cur > best) best = cur;
+    prev = d;
+  }
+  return best;
+}
 function currentStreak() {
   let d = today(), n = 0;
   if (!entry(d)) d = addDays(d, -1);
@@ -732,7 +744,8 @@ function viewStats() {
   <section class="card statmain">${ring(s.avg, 108, 11)}
     <div><div class="big">${s.avg != null ? periodVerdict(scale, s.avg) : 'Поки порожньо'}</div>
       <div class="statline">Відмічено <b>${s.filled}</b> з <b>${s.elapsed}</b> днів</div>
-      <div class="statline">Найкраща серія: <b>${s.maxStreak}</b> 🔥</div></div></section>
+      <div class="statline">Поточна серія: <b>${currentStreak()}</b> 🔥</div>
+      <div class="statline">Рекорд: <b>${bestStreakAll()}</b> ${bestStreakAll() ? '🏆' : ''}</div></div></section>
   <section class="card"><div class="card-head"><h3>Динаміка</h3><span class="muted">${scale === 'year' ? 'по місяцях' : 'по днях'}</span></div>${barsHtml}</section>
   <section class="card"><div class="card-head"><h3>За питаннями</h3></div>
     ${s.filled ? s.perQ.map(({ q, v }) => `<div class="qrow"><span class="e">${q.emoji}</span><span class="n">${q.short}</span>
